@@ -151,17 +151,19 @@
 <p>DAS数据中的随机噪声主要是由采样误差和相位噪声等仪器缺陷引起的，DASPy使用曲线变换消除随机噪声：</p>
 <div class="admonition note">
 <p class="admonition-title">备注</p>
-<p>同 <a class="reference internal" href="#id2"><span class="std std-ref">去尖峰噪声</span></a> 使用的示例数据一致，此处使用去除尖峰噪声后的波形，并通过以下方式读取并预处理：
-&gt;&gt;&gt; from daspy import read, DASDateTime
-&gt;&gt;&gt; sec = read(‘Stanford1_20180104_113058.566+0000.sgy’, ch2=320)
-UserWarning: This data format segy doesn’t include channel interval.
-Please set Section.dx manually.
-&gt;&gt;&gt; sec.dx = 8
-&gt;&gt;&gt; sec.start_time = DASDateTime(2018, 1, 4, 11, 30, 58, 566000)
-&gt;&gt;&gt; sec.bandpass(1, 20)
-&gt;&gt;&gt; origin_time = DASDateTime(2018, 1, 4, 11, 34, 44) # 发震时刻
-&gt;&gt;&gt; sec.trimming(tmin=origin_time-10, tmax=origin_time+12)
-&gt;&gt;&gt; sec.spike_removal() # 数据中如有尖峰噪声，需要先去除</p>
+<p>同 <a class="reference internal" href="#id2"><span class="std std-ref">去尖峰噪声</span></a> 使用的示例数据一致，此处使用去除尖峰噪声后的波形，并通过以下方式读取并预处理：</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span> <span class="nn">daspy</span> <span class="kn">import</span> <span class="n">read</span><span class="p">,</span> <span class="n">DASDateTime</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="s1">&#39;Stanford1_20180104_113058.566+0000.sgy&#39;</span><span class="p">,</span> <span class="n">ch2</span><span class="o">=</span><span class="mi">320</span><span class="p">)</span>
+<span class="go">UserWarning: This data format segy doesn&#39;t include channel interval.</span>
+<span class="go">Please set Section.dx manually.</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span><span class="o">.</span><span class="n">dx</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span><span class="o">.</span><span class="n">start_time</span> <span class="o">=</span> <span class="n">DASDateTime</span><span class="p">(</span><span class="mi">2018</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">58</span><span class="p">,</span> <span class="mi">566000</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span><span class="o">.</span><span class="n">bandpass</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">origin_time</span> <span class="o">=</span> <span class="n">DASDateTime</span><span class="p">(</span><span class="mi">2018</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">34</span><span class="p">,</span> <span class="mi">44</span><span class="p">)</span> <span class="c1"># 发震时刻</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span><span class="o">.</span><span class="n">trimming</span><span class="p">(</span><span class="n">tmin</span><span class="o">=</span><span class="n">origin_time</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="n">origin_time</span><span class="o">+</span><span class="mi">12</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sec</span><span class="o">.</span><span class="n">spike_removal</span><span class="p">()</span> <span class="c1"># 数据中如有尖峰噪声，需要先去除</span>
+</pre></div>
+</div>
 </div>
 <p>使用一段噪声记录作为噪声的基准，在曲波域以软阈值（默认）去除噪声：</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sec_eq</span> <span class="o">=</span> <span class="n">sec</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span><span class="o">.</span><span class="n">trimming</span><span class="p">(</span><span class="n">tmin</span><span class="o">=</span><span class="n">origin_time</span><span class="o">+</span><span class="mi">2</span><span class="p">,</span> <span class="n">tmax</span><span class="o">=</span><span class="n">origin_time</span><span class="o">+</span><span class="mi">12</span><span class="p">)</span> <span class="c1"># 地震记录</span>
