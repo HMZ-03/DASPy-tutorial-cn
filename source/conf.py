@@ -83,3 +83,17 @@ latex_elements = {
 \usepackage{ctex}
 ''',
 }
+
+latex_engine = 'xelatex'
+
+latex_elements = {
+    'babel': '',
+    'preamble': r'''
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setmainfont{Times New Roman}
+\setCJKmainfont{SimSun}  % 如果你是 macOS，请改成 PingFang SC 或 Songti SC
+\usepackage{polyglossia}
+\setmainlanguage{english}
+''',
+}
