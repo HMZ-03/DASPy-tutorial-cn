@@ -1,142 +1,135 @@
-读取数据
-=============================================
+读取 DAS 数据
+==============
 
+:func:`daspy.read` 是 DASPy 的标准 I/O 入口。
 
-从文件中读取DAS数据
-------------------------------
+支持格式
+--------
 
-``read函数`` 用于读取多类型的DAS数据文件，支持的所有数据格式见下表：
+- HDF5（支持多种厂商数据布局）
+- TDMS
+- SEG-Y
+- PICKLE（``Section`` 或 ``numpy.ndarray``）
+- NPY
 
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
-| 格式   | 读取 | 写入 | 数据来源                                                                                                                         |
-+========+======+======+==================================================================================================================================+
-| HDF5   | √    | √    | OptaSense、Silixa、Febus、AP Sensing、ASN、Sintela、Aragón Photonics、T8 Sensors、智地感知、AI4EPS、INGV、JAMSTEC和FORESEE数据集 |
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
-| TDMS   | √    | √    | Silixa和中国科学院半导体研究所                                                                                                   |
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
-| SEG-Y  | √    | √    | OptaSens和Silixa                                                                                                                 |
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
-| PICKLE | √    | √    | 以二进制保存的daspy.Section或numpy.ndarray类实例                                                                                 |
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
-| NPY    | √    | √    | 以二进制保存的numpy.ndarray类实例                                                                                                |
-+--------+------+------+----------------------------------------------------------------------------------------------------------------------------------+
+其中大多数格式都支持读写。
 
-在默认情况下，函数将输出包含数据和元数据的 ``Section`` 类实例：
+基础用法
+--------
 
-    >>> from daspy import read
-    >>> sec = read() # 读取示例波形
+.. code-block:: python
 
-设置 ``ch1`` 或/和 ``ch2`` 可限制读取的信道范围。可设置 ``output_type='array'`` 以输出数据为 ``numpy.array`` 格式，此时将以 ``dict`` 格式输出元数据:
+   from daspy import read
 
-    >>> data, metadata = read(output_type='array', ch1=2700, ch2=2800) # 设置信道范围
+   sec = read()  # 内置示例
+   print(sec)
 
-在仅需要元数据时，可以设置 ``headonly=True`` 以节省读取时间，此时返回的数据将是一个与原始数据大小相同的全零数组。当文件名的后缀不能准确指示数据格式时，请设置参数 ``ftype`` 为'h5'、'tdms'、'segy'等
+返回 ``numpy.ndarray`` + metadata dict，而不是 ``Section``：
 
+.. code-block:: python
+
+   data, metadata = read("example.h5", output_type="array")
+
+只读取元数据：
+
+.. code-block:: python
+
+   sec_meta = read("example.h5", headonly=True)
+
+读取时按通道/时间截取（大文件推荐）：
+
+.. code-block:: python
+
+   sec = read(
+       "example.h5",
+       chmin=2700,
+       chmax=2800,
+       tmin=5,
+       tmax=15,
+   )
+
+.. note::
+   ``ch1``/``ch2`` 仍可兼容旧脚本，但新脚本建议使用
+   ``chmin``/``chmax``。
 
 自定义读取函数
-------------------------------
+--------------
 
-如果DASPy不支持读取你的数据，可以自定义一个读取函数。尽管函数仅输入文件名 ``fname`` 参数即可完成读取，但我们推荐用户允许函数输入 ``headonly`` 、 ``ch1`` 和 ``ch2`` 参数以保证完全的兼容性：
+如果内置格式不匹配你的数据布局，可以通过 ``ftype`` 传入自定义读取函数。
+读取函数应返回 ``(data, metadata)``。
 
-    >>> import h5py
-    >>> from daspy import DASDateTime
-    >>> 
-    >>> def read_new_h5(fname, headonly=False, **kwargs):
-    >>>     with h5py.File(fname, 'r') as h5_file:
-    >>>         start_channel = h5_file.attrs['channel_start']
-    >>>         end_channel = h5_file.attrs['channel_end']
-    >>>         ch1 = kwargs.pop('ch1', start_channel)
-    >>>         ch2 = kwargs.pop('ch2', end_channel)
-    >>>         dch = kwargs.pop('dch', 1)
-    >>>         if headonly:
-    >>>             data = np.zeros_like(h5_file['raw_data'])
-    >>>         else:
-    >>>             data = h5_file['raw_data'][ch1-start_channel:ch2-start_channel:dch]
-    >>>         dx = h5_file.attrs['channel spacing m']
-    >>>         metadata = {'dx': dx, 'fs': h5_file.attrs['sampling rate Hz'],
-    >>>                     'gauge_length': h5_file.attrs['GL m'],
-    >>>                     'start_channel': start_channel + ch1,
-    >>>                     'start_distance': (start_channel + ch1) * dx,
-    >>>                     'start_time': DASDateTime.strptime(h5_file.attrs['starttime'], '%Y-%m-%dT%H:%M:%S.%f'),
-    >>>                     'scale': h5_file.attrs['scale factor to strain']}
-    >>>     return data, metadata
+.. code-block:: python
 
-``metadata`` 中所必须的关键字是 ``dx`` 和 ``fs`` （若文件元数据中不包含可暂时设置为 ``None`` ），其余参数可按需读取。之后该读取函数便可作为 ``ftype`` 参数输入 ``read`` 函数或用于构建 ``Collection`` 类（详见 :doc:`处理连续数据` ）：
+   import numpy as np
+   import h5py
+   from daspy import DASDateTime, read
 
-    >>> sec = read(fname, ftype=read_new_h5, headonly=True)
-    >>> coll = Collection('../data/*.h5', ftype=read_new_h5)
+   def read_new_h5(fname, headonly=False, **kwargs):
+       with h5py.File(fname, "r") as h5_file:
+           start_channel = h5_file.attrs["channel_start"]
+           end_channel = h5_file.attrs["channel_end"]
 
-从其他包的类实例转换
-------------------------------
+           chmin = kwargs.pop("chmin", start_channel)
+           chmax = kwargs.pop("chmax", end_channel)
+           dch = kwargs.pop("dch", 1)
 
-DASPy支持数据从 `ObsPy <https://docs.obspy.org/>`_ 、 `DASCore <https://dascore.org/>`_ 和 `lightguide <https://github.com/pyrocko/lightguide>`_ 向DASPy流转：
+           if headonly:
+               data = np.zeros_like(h5_file["raw_data"])
+           else:
+               data = h5_file["raw_data"][
+                   chmin - start_channel : chmax - start_channel : dch
+               ]
 
-    >>> from daspy import Section
-    >>> sec_obspy = Section.from_obspy_stream(st) # 将obspy.core.stream.Stream实例转换为daspy.section实例
-    >>> sec_dascore = Section.from_dascore_patch(patch) # 将dascore.core.patch.Patch实例转换为daspy.section实例
-    >>> sec_lightguide = Section.from_lightguide_blast(blast) # 将lightguide.blast.Blast实例转换为daspy.section实例
+           dx = h5_file.attrs["channel spacing m"]
+           metadata = {
+               "dx": dx,
+               "fs": h5_file.attrs["sampling rate Hz"],
+               "gauge_length": h5_file.attrs["GL m"],
+               "start_channel": chmin,
+               "start_distance": chmin * dx,
+               "start_time": DASDateTime.strptime(
+                   h5_file.attrs["starttime"], "%Y-%m-%dT%H:%M:%S.%f"
+               ),
+               "scale": h5_file.attrs["scale factor to strain"],
+           }
+       return data, metadata
 
-Section类
-------------------------------
+   sec = read("new_layout.h5", ftype=read_new_h5)
 
-DASPy的功能可以通过调用函数（面向过程）实现，也可以通过类的方法（面向对象）实现。我们推荐面向对象的方式，对DAS数据体的类 ``Section`` 类进行操作。DASPy中的所有面向用户的函数和类的方法都同名，且为名词（如 ``normalization`` 和 ``Section.normalization`` ）。
+metadata 至少需要 ``dx`` 与 ``fs``（未知时可先设为 ``None``）。
 
-``Section`` 类的属性保存了该DAS数据以及元数据，其中波形数据 ``data`` ，道间距 ``dx`` 、采样率 ``fs`` 是必须设置的（但可以暂时设置为 ``None`` ）；起始道号 ``start_channel`` 、起始距离 ``start_distance`` 、起始时间 ``start_time`` 在未设置时默认为0；事件起始时间 ``origin_time`` 、标距长度 ``gauge_length`` 、数据类型 ``data_type`` 、数据尺度 ``scale`` 、阵列几何 ``geometry`` 、拐点道号 ``turning_channels`` 、其他头段信息 ``headers`` 可不设置。
+生态互操作
+----------
 
-访问元数据：
+DASPy 提供了与常见工具对象的转换接口：
 
-    >>> print(sec)
-                  data: shape(500, 5000)
-                    dx: 1 m
-                    fs: 100.0 Hz
-         start_channel: 2500
-        start_distance: 2520 m
-            start_time: 2016-03-21 07:37:30.532309+00:00
-           origin_time: 2016-03-21 07:37:10.535000+00:00
-             data_type: strain rate
+.. code-block:: python
 
-此外，数据尺寸 ``shape`` ，信道数量 ``nch`` 采样点数 ``nt`` ，结束道号 ``end_channel`` ，结束距离 ``end_distance`` 和结束时间 ``end_time`` 将自动计算，可作为属性被调用。
+   from daspy import Section
 
+   sec_obspy = Section.from_obspy_stream(st)
+   sec_dascore = Section.from_dascore_patch(patch)
+   sec_lightguide = Section.from_lightguide_blast(blast)
 
-DASDateTime类
-------------------------------
+Section 与 DASDateTime
+----------------------
 
-DASPy创建了 ``DASDateTime`` 类，以表示数据的时间信息，包括起始时间 ``start_time`` 、结束时间 ``end_time`` 和事件起始时间 ``origin_time`` 。
+``Section`` 保存波形和元数据，并提供 ``nch``、``nsp``、``duration``、
+``end_time`` 等自动计算属性。
 
-``DASDateTime`` 是 ``datetime.DateTime`` 类的子类，继承了 ``datetime.DateTime`` 的所有方法：
+.. code-block:: python
 
-    >>> from daspy import DASDateTime
-    >>> DASDateTime.strptime('2021-03-19T1:52:23', '%Y-%m-%dT%H:%M:%S')
-    DASDateTime(2021, 03, 19, 1, 52, 23)
+   from daspy import read
 
-DASPy内置有当地时区 ``local_tz`` 和utc时区 ``utc`` 用于指定时区：
+   sec = read()
+   print(sec.nch, sec.nsp, sec.duration)
 
-    >>> from daspy import utc, local_tz
-    >>> DASDateTime.fromtimestamp(1616089943, tz=utc)
-    DASDateTime(2021, 3, 18, 17, 52, 23, tzinfo=datetime.timezone.utc)
+``DASDateTime`` 继承 ``datetime.datetime``，并简化了 DAS 场景常见的时区处理。
 
-如需使用其他时区可以用 ``datetime.timezone(datetime.timedelta(hours=h))`` 等方法建立。
+.. code-block:: python
 
-可以使用 ``local`` 、 ``utc`` 和 ``remove_tz`` 方法转换时区或去除时区信息：
+   from daspy import DASDateTime, utc
 
-    >>> time = DASDateTime.strptime('2021-03-19T1:52:23Z', '%Y-%m-%dT%H:%M:%S%z')
-    >>> time.local()
-    DASDateTime(2021, 3, 19, 9, 52, 23, tzinfo=datetime.timezone(datetime.timedelta(seconds=28800)))
-    >>> time.remove_tz()
-    DASDateTime(2021, 3, 19, 1, 52, 23)
-
-除了父类本身支持的 ``datetime.datetime`` 和 ``datetime.timedelta`` 之间的加减运算以外， ``DASDateTime`` 还支持输入数字和可迭代对象 ``Iterable`` 来计算加和减，所有时间差都以秒（s）为单位表示，并且会自动处理时区未指定的问题：
-
-    >>> DASDateTime(2021, 3, 24, 14, 28, 0, 0) + 100
-    DASDateTime(2021, 3, 24, 14, 29, 40)
-    >>> DASDateTime(2021, 3, 24, 14, 28, 0, 0) + [10, 20, 30]
-    [DASDateTime(2021, 3, 24, 14, 28, 10), DASDateTime(2021, 3, 24, 14, 28, 20), DASDateTime(2021, 3, 24, 14, 28, 30)]
-    >>> DASDateTime(2021, 3, 24, 14, 28, 0, 0) - 100
-    DASDateTime(2021, 3, 24, 14, 26, 20)
-    >>> DASDateTime(2021, 3, 24, 14, 28, 0, 0) - DASDateTime(2021, 3, 19, 1, 52, 23)
-    477337.0
-
-有需要时可以将 ``DASDateTime`` 实例转换为父类 ``datetime.datetime`` 实例：
-
-    >>> DASDateTime(2021, 3, 19, 1, 52, 23).convert_to_datetime()
-    datetime.datetime(2021, 3, 19, 1, 52, 23)
+   t0 = DASDateTime.strptime("2021-03-19T01:52:23", "%Y-%m-%dT%H:%M:%S")
+   print(t0 + 10)
+   print(DASDateTime.fromtimestamp(1616089943, tz=utc))

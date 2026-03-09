@@ -1,44 +1,55 @@
 安装
-=============================================
+====
 
-DASPy可以通过Pip、Conda等常用方式安装
+DASPy 支持 Python 3.9+，可运行于 Linux、macOS、Windows。
 
+使用 pip 安装
+------------
 
-通过Pip安装
---------------------
+从 PyPI 安装：
 
-从PyPI安装：
-::
+.. code-block:: bash
 
-    pip install daspy-toolbox
+   pip install daspy-toolbox
 
-从GitHub安装最新版本：
-::
+安装最新开发版本：
 
-    pip install git+https://github.com/HMZ-03/DASPy.git
+.. code-block:: bash
 
-如果通过此方法安装，你可以通过以下命令更新DASPy：
-::
+   pip install git+https://github.com/HMZ-03/DASPy.git
 
-    pip install --upgrade git+https://github.com/HMZ-03/DASPy.git
+升级通过 GitHub 安装的版本：
 
+.. code-block:: bash
 
-通过Conda安装
---------------------
+   pip install --upgrade git+https://github.com/HMZ-03/DASPy.git
 
-::
+使用 conda 安装
+---------------
 
-    conda install daspy-toolbox
+.. code-block:: bash
 
-或
-
-::
-
-    conda install conda-forge::daspy-toolbox
+   conda install conda-forge::daspy-toolbox
 
 手动安装
---------------------
+--------
 
-1. 从 `Github <https://github.com/HMZ-03/DASPy?tab=readme-ov-file>`_ 克隆或下载DASPy存储库；
-2. 安装以下依赖包: numpy, scipy >=1.13, matplotlib, geographiclib, pyproj, h5py, segyio, nptdms；
-3. 添加DASPy的目录至你的Python包路径。
+1. 从 GitHub 克隆仓库。
+2. 安装依赖：``numpy``、``scipy>=1.13``、``matplotlib``、
+   ``geographiclib``、``pyproj``、``h5py``、``segyio``、``nptdms``、``tqdm``。
+3. 将项目目录加入 Python 路径，或使用 editable mode 安装。
+
+.. code-block:: bash
+
+   git clone https://github.com/HMZ-03/DASPy.git
+   cd DASPy
+   pip install -e .
+
+快速检查
+--------
+
+.. code-block:: python
+
+   from daspy import read
+   sec = read()  # 内置示例波形
+   print(sec.shape, sec.fs)

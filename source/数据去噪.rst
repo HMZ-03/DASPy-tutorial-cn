@@ -1,125 +1,75 @@
 数据去噪
-=============================================
+========
 
-DAS信号中的噪声主要有尖峰噪声、共模噪声、随机噪声和相干噪声。DASPy的数据去噪模块提供了 :ref:`去尖峰噪声` 、 :ref:`去共模噪声` 和 :ref:`去随机噪声` 三个功能，相干噪声可使用 :doc:`波场分解` 中提供的方法去除。 
+DASPy 主要处理三类常见噪声：
 
+- 脉冲噪声（spikes）
+- 同相噪声（common-mode noise）
+- 随机噪声（stochastic noise）
 
-.. _去尖峰噪声:
+相干噪声通常建议用 :doc:`波场分解` 中的方法处理。
 
-去尖峰噪声
-------------------------------
+脉冲噪声去除
+------------
 
-尖峰噪声表现为波形中异常大的振幅，通常是由激光频率漂移或激光噪声引起的。DASPy分别应用跨通道和跨时间中值滤波器，生成中值振幅谱图，并把振幅超过中值谱一定倍数的点识别为尖峰，然后用相邻通道的插值替换所有尖峰。
+该方法先沿信道和时间方向做中值滤波，构造稳健振幅基线，再对异常值插值替换。
 
-.. note::
-    示例数据为Stanford DAS-1记录的地震信号，可从 `<https://raw.githubusercontent.com/HMZ-03/DASPy-data/main/Stanford1_20180104_113058.566+0000.sgy>`_ 下载，并通过以下方式读取并预处理：
+.. code-block:: python
 
-    >>> from daspy import read, DASDateTime
-    >>> sec = read('Stanford1_20180104_113058.566+0000.sgy', ch2=320)
-    UserWarning: This data format segy doesn't include channel interval.
-    Please set Section.dx manually.
-    >>> sec.dx = 8
-    >>> sec.start_time = DASDateTime(2018, 1, 4, 11, 30, 58, 566000)
-    >>> origin_time = DASDateTime(2018, 1, 4, 11, 34, 44) # 发震时刻
-    >>> sec.bandpass(1, 20)
-    >>> sec.trimming(tmin=origin_time+2, tmax=origin_time+12)
+   from daspy import read, DASDateTime
 
-::
+   sec = read("Stanford1_20180104_113058.566+0000.sgy", chmax=320)
+   sec.dx = 8
+   sec.start_time = DASDateTime(2018, 1, 4, 11, 30, 58, 566000)
+   origin_time = DASDateTime(2018, 1, 4, 11, 34, 44)
 
-    >>> sec.plot(xmode='channel')
-
-.. image:: ../media/spike_removal0.png
-    :width: 600
-
-::
-
-    >>> sec.spike_removal()
-    >>> sec.plot(xmode='channel')
+   sec.bandpass(1, 20)
+   sec.trimming(tmin=origin_time + 2, tmax=origin_time + 12)
+   sec.spike_removal()
 
 .. image:: ../media/spike_removal1.png
-    :width: 600
+   :width: 600
 
+同相噪声去除
+------------
 
-.. _去共模噪声:
+同相噪声通常由光电系统振动导致，会同时出现在大量信道上。
 
-去共模噪声
-------------------------------
+DASPy 先估计公共噪声分量（信道中值/均值），再按信道相关系数缩放后扣除。
 
-共模噪声是由光电系统的振动产生的，并同时出现在所有信道上的同相噪声。DASPy采用波形的空间中值或平均值来获得共模噪声，计算信道记录和共模噪声的互相关系数，并从信道记录中去除共模噪声和互相关系数的乘积。
+.. code-block:: python
 
-.. note::
-    示例数据为RAPID数据集的远海信道记录，可从 `<http://piweb.ooirsn.uw.edu/das/data/Optasense/NorthCable/TransmitFiber/North-C1-LR-P1kHz-GL50m-Sp2m-FS200Hz_2021-11-03T15_06_51-0700/North-C1-LR-P1kHz-GL50m-Sp2m-FS200Hz_2021-11-04T015902Z.h5>`_ 下载，并通过以下方式读取并预处理：
+   import numpy as np
+   from daspy import read
 
-    >>> import numpy as np
-    >>> from daspy import read
-    >>> sec = read('North-C1-LR-P1kHz-GL50m-Sp2m-FS200Hz_2021-11-04T015902Z.h5')
-    >>> sec.trimming(mode=0, xmin=18000, xmax=30000)
-    >>> sec.scale = 2 * np.pi / 2 ** 16 # 数据的缩放系数，见sec.headers['Acquisition']['Raw[0]']['attrs']['RawDataUnit']
-    >>> sec.phase2strain(1550.12 * 1e-9, 0.78, sec.headers['Acquisition']['Custom']['attrs']['Fibre Refractive Index']) # 将光相移转换为应变
-    >>> sec.bandpass(15, 27, detrend=True, taper=0.1)
-    >>> sec.trimming(tmin=sec.start_time+20, tmax=sec.start_time+30)
-
-::
-
-    >>> sec.plot()
-
-.. image:: ../media/common_mode_noise_removal0.png
-    :width: 600
-
-::
-
-    >>> sec.common_mode_noise_removal()
-    >>> sec.plot()
+   sec = read("North-C1-LR-P1kHz-GL50m-Sp2m-FS200Hz_2021-11-04T015902Z.h5")
+   sec.trimming(mode=0, xmin=18000, xmax=30000)
+   sec.scale = 2 * np.pi / 2**16
+   sec.phase2strain(
+       1550.12e-9,
+       0.78,
+       sec.headers["Acquisition"]["Custom"]["attrs"]["Fibre Refractive Index"],
+   )
+   sec.bandpass(15, 27, detrend=True, taper=0.1)
+   sec.common_mode_noise_removal()
 
 .. image:: ../media/common_mode_noise_removal1.png
-    :width: 600
+   :width: 600
 
+随机噪声去除
+------------
 
-.. _去随机噪声:
+curvelet 域去噪支持 soft threshold 和 hard threshold，
+也支持有/无参考噪声窗两种模式。
 
-去随机噪声
-------------------------------
+.. code-block:: python
 
-DAS数据中的随机噪声主要是由采样误差和相位噪声等仪器缺陷引起的，DASPy使用曲线变换消除随机噪声：
+   sec_eq = sec.copy().trimming(tmin=origin_time + 2, tmax=origin_time + 12)
+   sec_ns = sec.copy().trimming(tmin=origin_time - 10, tmax=origin_time)
 
-.. note::
-    同 :ref:`去尖峰噪声` 使用的示例数据一致，此处使用去除尖峰噪声后的波形，并通过以下方式读取并预处理：
-
-    >>> from daspy import read, DASDateTime
-    >>> sec = read('Stanford1_20180104_113058.566+0000.sgy', ch2=320)
-    UserWarning: This data format segy doesn't include channel interval.
-    Please set Section.dx manually.
-    >>> sec.dx = 8
-    >>> sec.start_time = DASDateTime(2018, 1, 4, 11, 30, 58, 566000)
-    >>> sec.bandpass(1, 20)
-    >>> origin_time = DASDateTime(2018, 1, 4, 11, 34, 44) # 发震时刻
-    >>> sec.trimming(tmin=origin_time-10, tmax=origin_time+12)
-    >>> sec.spike_removal() # 数据中如有尖峰噪声，需要先去除
-
-使用一段噪声记录作为噪声的基准，在曲波域以软阈值（默认）去除噪声：
-
-    >>> sec_eq = sec.copy().trimming(tmin=origin_time+2, tmax=origin_time+12) # 地震记录
-    >>> sec_ns = sec.copy().trimming(tmin=origin_time-10, tmax=origin_time) # 噪声记录
-    >>> sec_eq_soft = sec_eq.copy().curvelet_denoising(noise=sec_ns)
-
-同样使用参考噪声记录，在曲波域以硬阈值去除噪声，可以使波形的绝对振幅不变小失真：
-
-    >>> sec_eq_hard = sec_eq.copy().curvelet_denoising(noise=sec_ns, soft_thresh=False)
-
-没有可用的参考噪声记录时，函数会计算曲波系数的拐点以确定噪声的阈值，建议设置 ``pad=0`` 并调节 ``knee_fac`` 参数以减少人工伪影（不推荐此方法）：
-
-    >>> sec_eq_knee = sec_eq.copy().curvelet_denoising(pad=0, knee_fac=0.1)
-
-绘制原波形以及以上三种去噪的效果：
-
-    >>> import matplotlib.pyplot as plt
-    >>> fig, ax = plt.subplots(2, 2, figsize=(6,6), sharex=True, sharey=True, dpi=200)
-    >>> sec_eq.plot(ax=ax[0,0], xmode='channel', vmax=0.2, xlabel=False, colorbar=False)
-    >>> sec_eq_soft.plot(ax=ax[0,1], xmode='channel', vmax=0.2, xlabel=False, ylabel=False, colorbar=False, title='soft thresh')
-    >>> sec_eq_hard.plot(ax=ax[1,0], xmode='channel', vmax=0.2, colorbar=False, title='hard thresh')
-    >>> sec_eq_knee.plot(ax=ax[1,1], xmode='channel', vmax=0.2, ylabel=False, colorbar=False, title='without reference noise')
-    >>> plt.tight_layout()
-    >>> plt.show()
+   sec_eq_soft = sec_eq.copy().curvelet_denoising(noise=sec_ns)
+   sec_eq_hard = sec_eq.copy().curvelet_denoising(noise=sec_ns, soft_thresh=False)
+   sec_eq_knee = sec_eq.copy().curvelet_denoising(pad=0, knee_fac=0.1)
 
 .. image:: ../media/curvelet_denoising.png
-    :width: 700
+   :width: 700

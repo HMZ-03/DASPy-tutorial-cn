@@ -1,56 +1,82 @@
 可视化
-=============================================
+======
 
-DASPy通过 ``Section`` 类方法/函数 ``plot`` 进行图像绘制。
+DASPy 大部分绘图场景都用 :meth:`daspy.Section.plot`。
 
+快速绘图
+--------
 
-调用类方法绘制
-------------------------------
+.. code-block:: python
 
-绘制并显示图像：
+   from daspy import read
 
-    >>> from daspy import read
-    >>> sec = read()
-    >>> sec.plot()
+   sec = read()
+   sec.plot()
 
 .. image:: ../media/waveform.png
-    :width: 600
+   :width: 600
 
-添加 ``savefig`` 参数可以直接将图像保存为指定的文件名, ``dpi`` 参数以设置画布分辨率（每英寸上的点数）
+保存图片：
 
-    >>> sec.plot(savefig='waveform.png', dpi=400)
+.. code-block:: python
 
+   sec.plot(savefig="waveform.png", dpi=400)
 
-在绘制频域图时，可设置 ``kwargs_pro`` 参数用于计算频域属性：
+绘制频域图，并通过 ``kwargs_pro`` 传入处理参数：
 
-    >>> sec.plot(obj='fk', kwargs_pro=dict(taper=(0.02, 0.05), nfft=(1024, 8192))) # 设置二维余弦尖灭的系数为(0.02,0.05)，二维快速傅里叶变换的点数为(1024, 8192)
+.. code-block:: python
+
+   sec.plot(
+       obj="fk",
+       kwargs_pro=dict(taper=(0.02, 0.05), nfft=(1024, 8192)),
+   )
 
 .. image:: ../media/fk.png
-    :width: 600
+   :width: 600
 
-在 ``Matplotlib.axes.Axes`` 中绘制图像：
+绘制到已有 Matplotlib axes
+--------------------------
 
-    >>> import matplotlib.pyplot as plt
-    >>> fig, ax = plt.subplots(2, 1, figsize=(6,6))
-    >>> sec.plot(ax=ax[0], obj='waveform', xmode='channel', tmode='origin', xlabel=False, transpose=True, vmax=0.05) # 设置空间轴为道号，时间轴为事件发生的时间，不绘制x轴标签，反转默认的x/y轴，设置数据范围为-0.05~0.05
-    >>> sec.plot(ax=ax[1], obj='spectrogram', tmode='origin', kwargs_pro=dict(noverlap=156)) # 两个时间点的计算之间重叠的点数为156
-    >>> plt.tight_layout()
-    >>> plt.show()
+.. code-block:: python
+
+   import matplotlib.pyplot as plt
+
+   fig, ax = plt.subplots(2, 1, figsize=(6, 6))
+   sec.plot(
+       ax=ax[0],
+       obj="waveform",
+       xmode="channel",
+       tmode="origin",
+       xlabel=False,
+       transpose=True,
+       vmax=0.05,
+   )
+   sec.plot(
+       ax=ax[1],
+       obj="spectrogram",
+       tmode="origin",
+       kwargs_pro=dict(noverlap=156),
+   )
+   plt.tight_layout()
+   plt.show()
 
 .. image:: ../media/plot_in_ax.png
-    :width: 600
+   :width: 600
 
+直接调用绘图函数
+----------------
 
-调用函数绘制
-------------------------------
+如果你要先做额外计算，再画图，可直接调用
+:func:`daspy.basic_tools.visualization.plot`。
 
-先计算频域特征，对输出进行其他计算后，再使用 ``daspy.basic_tools.visualization.plot`` 函数绘制：
+.. code-block:: python
 
-    >>> import numpy as np
-    >>> from daspy.basic_tools.visualization import plot
-    >>> spec, f = sec.spectrum()
-    >>> spec = 10 * np.log10(abs(spec) ** 2) # 将频谱转换为以分贝（dB）为单位，以1为参考值
-    >>> plot(spec, obj='spectrum', f=f, xmode='channel') # 设置空间轴为道号，时间轴为事件发生的时间，反转默认的x/y轴
+   import numpy as np
+   from daspy.basic_tools.visualization import plot
+
+   spec, f = sec.spectrum()
+   spec_db = 10 * np.log10(np.abs(spec) ** 2)
+   plot(spec_db, obj="spectrum", f=f, xmode="channel")
 
 .. image:: ../media/spectrum.png
-    :width: 600
+   :width: 600

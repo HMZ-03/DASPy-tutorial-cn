@@ -1,25 +1,29 @@
-.. DASPy_Tutorial_cn documentation master file, created by
-   sphinx-quickstart on Sun Apr 14 15:42:55 2024.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+.. DASPy 教程首页（中文）
 
 .. |logo| image:: ../media/logo.png
-    :height: 200
+   :height: 180
 
-DASPy
-=============================================
+DASPy 教程
+==========
+
 |logo|
 
-DASPy是一个开源项目，提供DAS（Distributed Acoustic Sensing，分布式声学传感）数据处理的python包。
+DASPy 是一个面向分布式声学传感（Distributed Acoustic Sensing, DAS）
+数据处理的开源 Python 包。
 
-DASPy项目的目标是降低DAS数据处理的门槛，促进光纤地震学的发展。
+本教程参考 ObsPy 文档风格：
+分节清晰、示例可运行、处理假设写明白。
+
+.. note::
+   如果你只想快速上手，先看 :doc:`安装`，再读 :doc:`读取数据`
+   和 :doc:`基本数据处理`。
 
 目录
-=============================================
+----
 
 .. toctree::
-   :maxdepth: 3
-   
+   :maxdepth: 2
+
    安装
    读取数据
    处理连续数据
@@ -30,11 +34,9 @@ DASPy项目的目标是降低DAS数据处理的门槛，促进光纤地震学的
    波场分解
    应变-速度转换
 
-.. 索引和表格
-.. ==================
+支持与反馈
+----------
 
-.. * :ref:`genindex`
-.. * :ref:`modindex`
-.. * :ref:`search`
-
-如有问题请联系 `hmz2018@mail.ustc.edu.cn <hmz2018@mail.ustc.edu.cn>`_。
+- 源码：`<https://github.com/HMZ-03/DASPy>`_
+- 问题反馈：`<https://github.com/HMZ-03/DASPy/issues>`_
+- 邮箱：`<hmz2018@mail.ustc.edu.cn>`_
