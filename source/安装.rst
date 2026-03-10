@@ -4,7 +4,7 @@
 DASPy 支持 Python 3.9+，可运行于 Linux、macOS、Windows。
 
 使用 pip 安装
-------------
+-------------
 
 从 PyPI 安装：
 

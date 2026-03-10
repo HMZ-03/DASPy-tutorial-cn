@@ -46,9 +46,9 @@ DASPy 的基础处理分为三类：
 
 DASPy 支持：
 
-- ``spectrum``（x-f）
-- ``spectrogram``（f-t）
-- ``fk_transform``（f-k）
+- ``spectrum`` (x-f)
+- ``spectrogram`` (f-t)
+- ``fk_transform`` (f-k)
 
 .. code-block:: python
 
