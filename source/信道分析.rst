@@ -50,6 +50,27 @@ DASPy 在 UTM 平面坐标中插值，再投影回 WGS84。
 .. image:: ../media/turning_points.png
    :width: 500
 
+几何辅助工具
+------------
+
+当信道几何已知后，DASPy 还提供了一组轻量级几何辅助函数。
+
+.. code-block:: python
+
+   from daspy.advanced_tools.channel import (
+       channel_spacing,
+       distance_to_channels,
+       closest_channel_to_point,
+       equally_spaced_channels,
+   )
+
+   dx = channel_spacing(geometry, depth_info=True)
+   dist = distance_to_channels(geometry, [[-124.0, 45.2, 0]])
+   nearest = closest_channel_to_point(geometry, [[-124.0, 45.2, 0]])
+   equal_ch = equally_spaced_channels(geometry, dx=8, depth_info=True)
+
+这些工具适合做 QA/QC、几何清理，以及把外部观测点投影到 DAS 信道上。
+
 信道质量检查
 ------------
 

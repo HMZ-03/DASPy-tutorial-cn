@@ -14,7 +14,8 @@ DASPy 的基础处理分为三类：
 
 常用工具包括 ``phase2strain``、``normalization``、``demeaning``、
 ``detrending``、``stacking``、``cosine_taper``、``downsampling``、
-``trimming``、``padding``、``time_integration``、``time_differential``。
+``trimming``、``padding``、``time_integration``、``time_differential``、
+``distance_integration``。
 
 .. code-block:: python
 
@@ -47,13 +48,17 @@ DASPy 的基础处理分为三类：
 DASPy 支持：
 
 - ``spectrum`` (x-f)
+- ``psd`` (功率谱密度)
 - ``spectrogram`` (f-t)
 - ``fk_transform`` (f-k)
+- ``power`` (按信道计算 RMS 振幅)
 
 .. code-block:: python
 
    spec, f = sec.spectrum()
+   psd, f = sec.psd(nperseg=512)
    zxx, f, t = sec.spectrogram(xmin=2600, xmax=2620)
    fk, f, k = sec.fk_transform()
+   p = sec.power()
 
 如果只需要画图，直接用 :meth:`daspy.Section.plot`，见 :doc:`可视化`。

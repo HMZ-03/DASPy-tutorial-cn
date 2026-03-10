@@ -111,11 +111,40 @@ DASPy 提供了与常见工具对象的转换接口：
    sec_dascore = Section.from_dascore_patch(patch)
    sec_lightguide = Section.from_lightguide_blast(blast)
 
+数据写出与导出
+--------------
+
+最常用的写出方式是 :meth:`daspy.Section.save`。
+
+.. code-block:: python
+
+   sec = read("example.h5")
+   sec.save("processed.pkl")
+   sec.save("processed.h5", ftype="h5")
+   sec.save("processed.sgy", ftype="sgy")
+
+如果你希望尽量保留原始文件布局，可在 ``Section`` 仍保留源文件信息时
+使用 ``keep_format=True``。
+
+.. code-block:: python
+
+   sec = read("raw.h5")
+   sec.bandpass(1, 15)
+   sec.save("raw_filtered.h5", keep_format=True)
+
+也可以导出为其他 DAS / 地震学工具常用对象：
+
+.. code-block:: python
+
+   st = sec.to_obspy_stream()
+   patch = sec.to_dascore_patch()
+   blast = sec.to_lightguide_blast()
+
 Section 与 DASDateTime
 ----------------------
 
 ``Section`` 保存波形和元数据，并提供 ``nch``、``nsp``、``duration``、
-``end_time`` 等自动计算属性。
+``end_time``、``channel_number``、``channel_distance`` 等自动计算属性。
 
 .. code-block:: python
 
@@ -123,6 +152,15 @@ Section 与 DASDateTime
 
    sec = read()
    print(sec.nch, sec.nsp, sec.duration)
+   print(sec.channel_number[:3])
+   print(sec.channel_distance[:3])
+
+如果想直接提取一个或多个信道的数据：
+
+.. code-block:: python
+
+   ch = sec.channel_data(2500)
+   subset = sec.channel_data([2500, 2501, 2502])
 
 ``DASDateTime`` 继承 ``datetime.datetime``，并简化了 DAS 场景常见的时区处理。
 

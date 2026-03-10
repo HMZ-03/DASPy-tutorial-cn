@@ -53,6 +53,25 @@
 设置 ``readsec=True`` 可直接返回该时间段对应的
 :class:`daspy.Section` 对象。
 
+连续性检查
+----------
+
+在处理长时间连续采集前，通常先检查文件级连续性更稳。
+
+.. code-block:: python
+
+   print(coll.file_size)  # 某个代表性文件的字节大小
+   print(coll.file_interruption())
+
+``file_interruption()`` 会返回相邻文件起始时间与理论采集间隔不一致的位置索引。
+
+如果你想把目录切成若干段连续采集：
+
+.. code-block:: python
+
+   parts = coll.continuous_acquisition()
+   print(len(parts))
+
 连续处理流水线
 --------------
 
