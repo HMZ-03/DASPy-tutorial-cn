@@ -94,7 +94,61 @@
 有理数重采样的连续性
 --------------------
 
-:meth:`daspy.Section.resampling` 不在独立调用间保存 FIR 状态。
-因此不能仅把逐文件处理改成 ``["resampling", {"fs": 200}]`` 就认为文件边界已无缝连接。
-应将足够长的连续片段合并后处理，或实现带重叠区和统一输出取样相位的分块流程；
-存在采集缺口或采样参数变化时应分段处理。相关原理与示例见 :doc:`基本数据处理`。
+:meth:`daspy.Collection.process` 可以自动保存 FIR 历史样本和有理数重采样相位：
+
+.. code-block:: python
+
+   operations = [
+       ["resampling", dict(fs=200)],
+       ["bandpass", dict(freqmin=3, freqmax=40)],
+   ]
+   coll.process(operations, savepath="processed_200Hz", suffix="_200Hz")
+
+也可以使用快捷方法：
+
+.. code-block:: python
+
+   coll.resampling(fs=200, savepath="processed_200Hz", suffix="_200Hz")
+
+连续文件共用同一个输出采样网格。FIR 会等待所需的后续样本；默认参数下，
+2400 Hz 或 2500 Hz 转为 200 Hz 需要约 50 ms 的滤波等待时间。
+由于尾部缓冲，每个输出文件的样点数和起始时间可以与输入文件边界不同。
+连续段的最终尾部会并入最后一个非空输出块，整段样点数为
+``ceil(输入总样点数 * 目标频率 / 原频率)``。
+
+遇到采集缺口、空文件、无法读取的文件，或采样率、道号范围、道间距、数据类型等
+元数据变化时，流水线会输出前段尾部并重置状态。重采样的时间连续性要求为
+``tolerance`` 与半个输入采样周期中的较小值，不跨缺口插值。
+连续模式使用常数边界扩展；默认只在整段的开头和结尾补零。
+``merge`` 在此模式下统计非空输出块数量。
+
+逐块实时处理
+^^^^^^^^^^^^
+
+直接接收设备数据块时，使用 ``zi=0`` 初始化，将返回状态传给下一块。
+输入 ``Section`` 仍使用各自的原始采样率与实际起始时间；处理后它的数据、
+采样率和起始时间更新为当前输出块，方法返回状态字典：
+
+.. doctest::
+
+   >>> import numpy as np
+   >>> from daspy import Section
+   >>> x = np.arange(2500., dtype=float).reshape(1, -1)
+   >>> a = Section(x[:, :713], dx=9.6, fs=2500, start_time=0)
+   >>> state = a.resampling(fs=200, zi=0)
+   >>> b = Section(x[:, 713:], dx=9.6, fs=2500, start_time=713 / 2500)
+   >>> state = b.resampling(fs=200, zi=state, final=True)
+   >>> expected = Section(x, dx=9.6, fs=2500).resampling(fs=200)
+   >>> np.allclose(np.concatenate((a.data, b.data), axis=-1), expected.data)
+   True
+   >>> a.end_time == b.start_time
+   True
+
+``final=True`` 表示连续流结束，会按边界设置输出尚未返回的尾部。
+如果结束时已经处理完所有输入，可另外传入一个空的、与前块连续的 ``Section``，
+其采样率仍设置为原始输入采样率，并以 ``zi=state, final=True`` 调用。
+状态可用 pickle 保存；结束后的状态不能继续使用，新连续段从 ``zi=0`` 开始。
+数据块短于 FIR 等待长度时，本次输出可以为空。
+
+数组接口 :func:`daspy.basic_tools.preprocessing.resampling` 使用相同的
+``zi`` / ``final`` 参数，返回 ``(output, state)``；数组接口的时间轴由调用者维护。

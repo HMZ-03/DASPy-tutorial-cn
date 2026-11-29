@@ -11,9 +11,6 @@ DASPy 教程
 DASPy 是一个面向分布式声学传感（Distributed Acoustic Sensing, DAS）
 数据处理的开源 Python 包。
 
-本教程参考 ObsPy 文档风格：
-分节清晰、示例可运行、处理假设写明白。
-
 .. note::
    如果你只想快速上手，先看 :doc:`安装`，再读 :doc:`读取数据`
    和 :doc:`基本数据处理`。
@@ -33,7 +30,6 @@ DASPy 是一个面向分布式声学传感（Distributed Acoustic Sensing, DAS�
    数据去噪
    波场分解
    应变-速度转换
-   api/index
 
 支持与反馈
 ----------

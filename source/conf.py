@@ -43,7 +43,8 @@ extensions = [
 
 autosectionlabel_prefix_document = True
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store",
+                    "api/generated/links_*.rst"]
 
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
