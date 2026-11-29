@@ -12,7 +12,33 @@
 - PICKLE（``Section`` 或 ``numpy.ndarray``）
 - NPY
 
-其中大多数格式都支持读写。
+.. list-table::
+   :header-rows: 1
+
+   * - 格式
+     - 读取
+     - 写入
+     - 数据来源
+   * - HDF5
+     - √
+     - √
+     - OptaSense、Silixa、Febus、AP Sensing、ASN、Sintela、Aragón Photonics、T8 Sensors、智地感知、AI4EPS、INGV、JAMSTEC和FORESEE数据集
+   * - TDMS
+     - √
+     - √
+     - Silixa、中国科学院半导体研究所和武汉光谷互联（Ovlink）
+   * - SEG-Y
+     - √
+     - √
+     - OptaSens和Silixa
+   * - PICKLE
+     - √
+     - √
+     - 以二进制保存的daspy.Section或numpy.ndarray类实例
+   * - NPY
+     - √
+     - √
+     - 以二进制保存的numpy.ndarray类实例
 
 基础用法
 --------
@@ -171,3 +197,6 @@ Section 与 DASDateTime
    t0 = DASDateTime.strptime("2021-03-19T01:52:23", "%Y-%m-%dT%H:%M:%S")
    print(t0 + 10)
    print(DASDateTime.fromtimestamp(1616089943, tz=utc))
+
+
+DASDateTime 可通过 ``t0.to_datetime()`` 转换为标准库 datetime 对象。

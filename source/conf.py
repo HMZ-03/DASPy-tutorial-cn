@@ -9,8 +9,13 @@ from pathlib import Path
 # -- 路径设置 ----------------------------------------------------------------
 
 DOCS_SOURCE = Path(__file__).resolve().parent
-PROJECT_ROOT = DOCS_SOURCE.parent.parent.parent.parent / "DASPy"
-sys.path.insert(0, os.fspath(PROJECT_ROOT))
+PROJECT_ROOT = Path(os.environ.get(
+    "DASPY_SOURCE", DOCS_SOURCE.parent.parent.parent.parent / "DASPy"))
+if (PROJECT_ROOT / "daspy" / "__init__.py").is_file():
+    sys.path.insert(0, os.fspath(PROJECT_ROOT))
+sys.path.insert(0, os.fspath(DOCS_SOURCE / "_ext"))
+
+import daspy
 
 
 # -- 项目信息 ----------------------------------------------------------------
@@ -18,13 +23,18 @@ sys.path.insert(0, os.fspath(PROJECT_ROOT))
 project = "DASPy 教程"
 copyright = "2024-2026, Minzhe Hu"
 author = "Minzhe Hu"
-release = "1.2.3"
+release = daspy.__version__
 language = "zh_CN"
 
 
 # -- 通用配置 ----------------------------------------------------------------
 
 extensions = [
+    "daspy_api",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.autosummary",
+    "sphinx.ext.viewcode",
+    "sphinx.ext.doctest",
     "sphinx.ext.autosectionlabel",
     "sphinx.ext.extlinks",
     "sphinx.ext.intersphinx",
@@ -68,3 +78,8 @@ latex_elements = {
 \setCJKmainfont{SimSun}
 """,
 }
+
+# Signatures and API prose come directly from the implementation.
+autodoc_member_order = "bysource"
+autoclass_content = "class"
+autosummary_generate = True

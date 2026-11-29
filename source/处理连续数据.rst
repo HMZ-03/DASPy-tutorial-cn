@@ -35,7 +35,8 @@
 
    coll = Collection(
        "data/*.h5",
-       timeinfo_format=(slice(33, 45), "%Y%m%d%H%M%S"),
+       timeinfo_slice=slice(33, 45),
+       timeinfo_format="%Y%m%d%H%M%S",
    )
 
 按时间窗口选择数据
@@ -46,8 +47,8 @@
    from daspy import DASDateTime
 
    sub = coll.select(
-       stime=DASDateTime(2023, 12, 14, 12, 0, 0),
-       etime=DASDateTime(2023, 12, 14, 13, 0, 0),
+       start=DASDateTime(2023, 12, 14, 12, 0, 0),
+       end=DASDateTime(2023, 12, 14, 13, 0, 0),
    )
 
 设置 ``readsec=True`` 可直接返回该时间段对应的
@@ -75,7 +76,7 @@
 连续处理流水线
 --------------
 
-:meth:`Collection.process` 会按顺序读取文件、执行操作、维护连续性所需状态，
+:meth:`daspy.Collection.process` 会按顺序读取文件、执行操作、维护连续性所需状态，
 并按后缀写出结果。
 
 .. code-block:: python
@@ -89,3 +90,11 @@
 
 .. note::
    对滤波、微分/积分等边界敏感操作，优先使用这种流程。
+
+有理数重采样的连续性
+--------------------
+
+:meth:`daspy.Section.resampling` 不在独立调用间保存 FIR 状态。
+因此不能仅把逐文件处理改成 ``["resampling", {"fs": 200}]`` 就认为文件边界已无缝连接。
+应将足够长的连续片段合并后处理，或实现带重叠区和统一输出取样相位的分块流程；
+存在采集缺口或采样参数变化时应分段处理。相关原理与示例见 :doc:`基本数据处理`。

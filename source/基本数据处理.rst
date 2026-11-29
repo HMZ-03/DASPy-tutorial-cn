@@ -7,13 +7,13 @@ DASPy 的基础处理分为三类：
 - filtering
 - frequency attributes
 
-这些能力既可用函数调用，也可通过 :meth:`daspy.Section` 方法调用。
+这些能力既可用函数调用，也可通过 :class:`daspy.Section` 方法调用。
 
 预处理
 ------
 
 常用工具包括 ``phase2strain``、``normalization``、``demeaning``、
-``detrending``、``stacking``、``cosine_taper``、``downsampling``、
+``detrending``、``stacking``、``cosine_taper``、``downsampling``、``resampling``、
 ``trimming``、``padding``、``time_integration``、``time_differential``、
 ``distance_integration``。
 
@@ -62,3 +62,54 @@ DASPy 支持：
    p = sec.power()
 
 如果只需要画图，直接用 :meth:`daspy.Section.plot`，见 :doc:`可视化`。
+
+整数倍降采样与精确重采样
+------------------------
+
+:meth:`daspy.Section.downsampling` 使用整数因子。时间因子 ``tint`` 优先于 ``fs``，
+空间因子 ``xint`` 优先于 ``dx``。空间处理默认对完整道组取平均；时间处理默认先用
+单向 Chebyshev II 型 IIR 低通抗混叠，再等间隔抽样，可能引入相位延迟。
+
+.. code-block:: python
+
+   import numpy as np
+   from daspy import Section
+
+   original = Section(np.ones((2, 150000), dtype=np.float32), dx=9.6, fs=2500)
+   decimated = original.copy().downsampling(tint=12)
+   print(decimated.fs, decimated.nsp)  # 208.33333333333334, 12500
+
+即使使用 ``original.copy().downsampling(fs=200)``，因子也是
+``round(2500 / 200) == 12``，输出不是 200 Hz。不要只修改 ``sec.fs`` 来伪造采样率。
+
+要精确转换到 200 Hz，使用多相 FIR 重采样，比率为 ``2/25``：
+
+.. code-block:: python
+
+   resampled = original.copy().resampling(fs=200)
+   print(resampled.fs, resampled.nsp)  # 200.0, 12000
+   resampled.save("resampled_200Hz.h5")
+
+也可以只处理数组：
+
+.. code-block:: python
+
+   from daspy.basic_tools import resampling
+
+   y = resampling(original.data, fs=2500, fs_new=200)
+   assert y.shape == (2, 12000)
+
+两种 Section 方法都原位修改对象并返回自身；使用 ``copy()`` 可保留原波形。
+``resampling`` 支持升采样、非整数比率转换，仅作用于最后的时间轴，
+起始时间和空间参数保持不变，实际采样率自动更新。它从
+``scipy.signal.resample_poly`` 调用抗混叠 FIR，默认延迟补偿并非实时零延迟；
+自定义 FIR 系数应在上采样率上设计，使用奇数长度和对称系数保证零相位对齐。
+
+.. warning::
+   下采样会滤除目标奈奎斯特频率以外的成分，截止附近还有过渡带；
+   升采样不能恢复已经丢失的信息。整数数组会先转 float64，以避免整数 FIR 系数问题。
+   函数不保证处理后的 dtype 与原整数数据相同，也不保证幅值逐点不变。
+   样点数向上取整可能导致结束边界有小于一个目标采样周期的变化。
+   文件边缘仍有滤波效应；参见 :doc:`处理连续数据`。
+
+完整参数、返回值和 docstring 示例见 :doc:`api/index`。

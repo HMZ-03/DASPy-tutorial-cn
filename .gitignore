@@ -1,3 +1,4 @@
-code/*
 build/
-
+_build/
+__pycache__/
+source/api/generated/

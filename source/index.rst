@@ -33,6 +33,7 @@ DASPy 是一个面向分布式声学传感（Distributed Acoustic Sensing, DAS�
    数据去噪
    波场分解
    应变-速度转换
+   api/index
 
 支持与反馈
 ----------
